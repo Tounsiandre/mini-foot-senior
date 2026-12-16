@@ -48,11 +48,9 @@ html.lenis body {
   color-scheme:light;
 }
 html[lang="ar"]{--display:"Cairo","Segoe UI",sans-serif;--body:"Cairo","Segoe UI",system-ui,sans-serif}
-@view-transition{navigation:auto}
-::view-transition-old(root){animation:vtout .35s var(--ease) both}
-::view-transition-new(root){animation:vtin .5s var(--ease) both}
-@keyframes vtout{to{opacity:0;transform:scale(.97)}}
-@keyframes vtin{from{opacity:0;transform:translateY(24px)}}
+/* entrée de page : fondu simple (les view transitions décalaient la page sur iPhone) */
+@keyframes pgin{from{opacity:0}}
+.pg main{animation:pgin .45s ease-out both}
 
 *{box-sizing:border-box}
 html{scroll-padding-top:84px;-webkit-text-size-adjust:100%;overflow-x:hidden}
@@ -555,3 +553,22 @@ html[lang="ar"] .ctile .cn{text-transform:none;font-size:1.4rem}
 .lite #pour-qui,.lite .psec,.lite .osec,.lite .ssec,.lite .contact,.lite .hero,.lite main{max-width:100%;overflow-x:hidden}
 .lite header.solid{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,201,7,.97)!important}
 .lite header.on-dark.solid{background:rgba(11,11,11,.96)!important}
+
+/* ---------- pages secondaires : tout tient dans la largeur (iPhone) ---------- */
+html,body{max-width:100%}
+.pg main,.pg header{max-width:100vw;overflow-x:clip}
+.regw>*,.authw>*,.af>*,.af label,.af input,.jf,.authcard,.regside{min-width:0}
+.regh,.auh,.thanks h1,.space h1{overflow-wrap:anywhere}
+@media (max-width:980px){
+  .regw,.authw{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .pg .bar{gap:8px}
+  .pg .brand{min-width:0}
+  .regside{padding:28px 22px}
+  .af{padding:24px 20px 28px}
+  .noacct{padding:20px 20px 24px}
+  .authcard,.jf{box-shadow:7px 7px 0 var(--k)}
+  html[dir="rtl"] .authcard,html[dir="rtl"] .jf{box-shadow:-7px 7px 0 var(--k)}
+  .regw,.authw{width:calc(100% - 28px)}
+}
