@@ -62,7 +62,7 @@ ty2:"On vous donne les détails", ty2p:"Terrain, horaires et organisation de la 
 ty_home:"Retour à l'accueil", ty_wa:"Nous écrire sur WhatsApp", ty_fb:"Suivre la page Facebook",
 city_first:"Pour la première fois au Maroc", city_title:"Choisissez votre ville", city_sub:"Où voulez-vous jouer ?", city_marrakech:"Marrakech", city_casablanca:"Casablanca", city_tanger:"Tanger", city_agadir:"Agadir",
 city_open:"Disponible", city_soon:"Bientôt", city_msg:"Mini Foot Senior n'est pas encore disponible à {city}. Nous arrivons bientôt !", city_int:"Ça m'intéresse", city_thanks:"Merci ! Votre intérêt pour {city} est noté.", city_back:"Choisir Marrakech",
-k_hint:"Touche le ballon !", k_count:"Jongles", k_win:"Bravo ! Réserve ta place"
+k_hint:"Touche le ballon !", k_count:"Jongles", k_win:"Bravo ! Réserve ta place", scroll_hint:"Faites défiler", cur_go:"Jouer", cur_see:"Voir", cur_drag:"Glisser"
 },
 ar:{
 brand:"ميني فوت سينيور مراكش",
@@ -126,7 +126,7 @@ ty2:"نعطيك التفاصيل", ty2p:"الملعب والمواعيد وتن�
 ty_home:"العودة إلى الرئيسية", ty_wa:"راسلنا على واتساب", ty_fb:"تابع صفحة فيسبوك",
 city_first:"لأول مرة في المغرب", city_title:"اختر مدينتك", city_sub:"أين تريد أن تلعب؟", city_marrakech:"مراكش", city_casablanca:"الدار البيضاء", city_tanger:"طنجة", city_agadir:"أكادير",
 city_open:"متوفر", city_soon:"قريبا", city_msg:"ميني فوت سينيور غير متوفر حاليا في {city}. سنصل قريبا!", city_int:"يهمني الأمر", city_thanks:"شكرا! تم تسجيل اهتمامك بمدينة {city}.", city_back:"اختر مراكش",
-k_hint:"المس الكرة!", k_count:"لمسات", k_win:"أحسنت! احجز مكانك"
+k_hint:"المس الكرة!", k_count:"لمسات", k_win:"أحسنت! احجز مكانك", scroll_hint:"مرّر للأسفل", cur_go:"العب", cur_see:"شاهد", cur_drag:"اسحب"
 }};
 
 
