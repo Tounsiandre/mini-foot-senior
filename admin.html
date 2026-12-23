@@ -11,7 +11,7 @@
 <body class="pg">
 <header><div class="wrap bar"><a class="brand" href="index.html"><img src="logo.png" alt=""><span>Mini Foot Senior</span></a></div></header>
 <main>
-  <div class="wrap" style="max-width:560px;padding-block:40px">
+  <div class="wrap" style="max-width:1100px;padding-block:40px">
     <div class="authcard">
       <form id="fAdm" class="af" novalidate>
         <h1 class="regh">Créer un compte membre</h1>
@@ -28,6 +28,20 @@
         <p>Message à envoyer au membre :</p>
         <textarea id="msg" rows="6" readonly style="width:100%;font:inherit;padding:10px;border:3px solid #0B0B0B;border-radius:12px"></textarea>
         <p style="margin-top:12px"><button class="btn btn-line" type="button" id="cp">Copier le message</button></p>
+      </div>
+    </div>
+    <div class="authcard" style="margin-top:36px">
+      <form id="fReg" class="af" novalidate>
+        <h1 class="regh">Inscriptions du site</h1>
+        <label><span>Clé administrateur</span><input type="password" name="key" autocomplete="off" required dir="ltr"></label>
+        <p class="aerr" id="rMsg" role="alert" hidden></p>
+        <button class="btn btn-gold" type="submit">Voir les inscriptions</button>
+      </form>
+      <div id="regOut" hidden style="padding:0 30px 30px">
+        <p style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 14px"><b id="regCount"></b><button class="btn btn-line" type="button" id="csv">Télécharger (CSV)</button></p>
+        <div style="overflow-x:auto"><table id="regT" style="width:100%;border-collapse:collapse;font-size:.92rem" dir="ltr">
+          <thead><tr style="text-align:left;border-bottom:3px solid #0B0B0B"><th style="padding:8px">Date</th><th style="padding:8px">Nom</th><th style="padding:8px">Âge</th><th style="padding:8px">WhatsApp</th><th style="padding:8px">Offre</th><th style="padding:8px">Langue</th><th style="padding:8px">Source</th></tr></thead>
+          <tbody></tbody></table></div>
       </div>
     </div>
   </div>
@@ -55,6 +69,35 @@
     }).catch(function(){show("Connexion impossible.");});
   });
   document.getElementById("cp").onclick=function(){var t=document.getElementById("msg");t.select();document.execCommand("copy");this.textContent="Copié !";};
+})();
+</script>
+<script>
+(function(){
+  var f=document.getElementById("fReg"), m=document.getElementById("rMsg"), out=document.getElementById("regOut"), rows=[];
+  function show(t){ m.hidden=!t; m.textContent=t||""; }
+  function td(tr,txt,link){ var c=document.createElement("td"); c.style.padding="8px"; c.style.borderBottom="1px solid #ddd";
+    if(link){ var a=document.createElement("a"); a.href=link; a.target="_blank"; a.rel="noopener"; a.textContent=txt; c.appendChild(a); } else c.textContent=txt; tr.appendChild(c); }
+  function date(ts){ var d=new Date(ts*1000); return d.toLocaleDateString("fr-FR")+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }
+  f.addEventListener("submit",function(e){
+    e.preventDefault(); show("");
+    fetch("/api/admin-registrations",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Admin-Key":new FormData(f).get("key")},body:"{}"})
+    .then(function(r){return r.json().catch(function(){return {};});})
+    .then(function(j){
+      if(!j.ok){ show(j.error==="forbidden"?"Clé administrateur incorrecte.":j.error==="too_many"?"Trop de tentatives, réessayez plus tard.":"Erreur, réessayez."); return; }
+      rows=j.rows.map(function(r){ return {date:date(r.created_at), name:r.name, age:j.ages[r.age_range]||r.age_range, phone:r.phone, offer:j.offers[r.offer]||r.offer, lang:r.lang==="fr"?"FR":"AR", source:r.source||""}; });
+      var tb=document.querySelector("#regT tbody"); tb.innerHTML="";
+      rows.forEach(function(r){ var tr=document.createElement("tr"); td(tr,r.date); td(tr,r.name); td(tr,r.age); td(tr,r.phone,"https://wa.me/"+r.phone.replace(/\D/g,"")); td(tr,r.offer); td(tr,r.lang); td(tr,r.source); tb.appendChild(tr); });
+      document.getElementById("regCount").textContent=rows.length+" inscription"+(rows.length>1?"s":"");
+      out.hidden=false;
+    }).catch(function(){show("Connexion impossible.");});
+  });
+  document.getElementById("csv").onclick=function(){
+    var q=function(v){ v=String(v==null?"":v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
+    var lines=[["Date","Nom","Tranche d'âge","WhatsApp","Offre","Langue","Source"].map(q).join(";")];
+    rows.forEach(function(r){ lines.push([r.date,r.name,r.age,r.phone,r.offer,r.lang,r.source].map(q).join(";")); });
+    var b=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}), a=document.createElement("a");
+    a.href=URL.createObjectURL(b); a.download="inscriptions-mini-foot-senior.csv"; document.body.appendChild(a); a.click(); a.remove();
+  };
 })();
 </script>
 </body>

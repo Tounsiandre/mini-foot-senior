@@ -17,3 +17,16 @@ CREATE TABLE IF NOT EXISTS attempts (
   n INTEGER NOT NULL,
   ts INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS registrations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  age_range TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  offer TEXT NOT NULL,
+  lang TEXT,
+  source TEXT,
+  event_id TEXT,
+  status TEXT NOT NULL DEFAULT 'new'
+);
+CREATE INDEX IF NOT EXISTS idx_reg_created ON registrations(created_at);

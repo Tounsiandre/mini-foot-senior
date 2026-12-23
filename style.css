@@ -423,6 +423,16 @@ html[dir="rtl"] .authcard{box-shadow:-12px 12px 0 var(--k)}
 .af small{font-weight:600;color:var(--muted)}
 .af .btn{width:100%;margin-top:6px}
 .af .btn:disabled{opacity:.6;cursor:wait}
+.af select{padding:15px 16px;border-radius:14px;font:600 1rem var(--body);width:100%;border:2.5px solid var(--k);background:#fff;color:var(--k)}
+.af select:focus{outline:0;box-shadow:0 0 0 4px var(--y)}
+.af [aria-invalid="true"]{border-color:#B42318;box-shadow:0 0 0 4px #FFE1E1}
+.rf-offers{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+.rf-offers legend{font-weight:800;font-size:.95rem;margin-bottom:7px;padding:0}
+.af .rf-opt{display:flex;align-items:center;gap:12px;padding:14px 16px;border:2.5px solid var(--k);border-radius:14px;cursor:pointer;font-weight:800;transition:background .2s}
+.af .rf-opt input{width:20px;height:20px;padding:0;accent-color:var(--k);flex:none}
+.af .rf-opt:has(input:checked){background:var(--y)}
+.rf-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0}
+.regcard .af{position:relative}
 .aerr{margin:0;background:#FFE1E1;border:2.5px solid #B42318;color:#7A1B12;font-weight:800;border-radius:12px;padding:12px 14px}
 .aerr[hidden]{display:none}
 .noacct{border-top:3px solid var(--k);background:var(--cream);padding:22px 28px 28px}

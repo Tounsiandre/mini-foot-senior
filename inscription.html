@@ -55,26 +55,35 @@ src="https://www.facebook.com/tr?id=1159056349928933&ev=PageView&noscript=1"
       <span class="eyebrow" data-i18n="reg_eyebrow"></span>
       <h1 class="regh" data-i18n="reg_title"></h1>
       <p class="regp" data-i18n="reg_sub"></p>
-      <div class="jf" id="jf">
-        <p class="jf-note" id="jfnote" data-i18n="reg_loading"></p>
-        <script type="text/javascript" src="https://form.jotform.com/jsform/263264204415046"></script>
+      <div class="authcard regcard">
+        <form id="regf" class="af" novalidate>
+          <label><span data-i18n="rf_name"></span><input type="text" name="name" required minlength="3" maxlength="80" autocomplete="name"></label>
+          <label><span data-i18n="rf_age"></span>
+            <select name="age" required>
+              <option value="" data-i18n="rf_pick"></option>
+              <option value="30-34" data-i18n="rf_a1"></option>
+              <option value="35-44" data-i18n="rf_a2"></option>
+              <option value="45-54" data-i18n="rf_a3"></option>
+              <option value="55-65" data-i18n="rf_a4"></option>
+            </select></label>
+          <label><span data-i18n="rf_phone"></span><input type="tel" name="phone" required inputmode="tel" autocomplete="tel" dir="ltr" placeholder="06 12 34 56 78"><small data-i18n="rf_phone_h"></small></label>
+          <fieldset class="rf-offers"><legend data-i18n="rf_offer"></legend>
+            <label class="rf-opt"><input type="radio" name="offer" value="290-1m" checked><span data-i18n="rf_o1"></span></label>
+            <label class="rf-opt"><input type="radio" name="offer" value="790-3m"><span data-i18n="rf_o2"></span></label>
+          </fieldset>
+          <input type="text" name="website" class="rf-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p class="aerr" id="rfMsg" role="alert" hidden></p>
+          <button class="btn btn-gold" type="submit" id="rfBtn" data-i18n="rf_send"></button>
+        </form>
       </div>
     </section>
   </div>
 </main>
-<script>
-// show a message if the form could not load (blocked script, ad blocker, offline)
-(function(){
-  var box=document.getElementById("jf"), note=document.getElementById("jfnote");
-  function check(){ if(box.querySelector("iframe")){ note.style.display="none"; return true; } return false; }
-  if(window.MutationObserver){ new MutationObserver(check).observe(box,{childList:true,subtree:true}); }
-  setTimeout(function(){ if(!check()){ note.setAttribute("data-i18n","reg_fail"); note.textContent=T[lang].reg_fail; note.classList.add("err"); } },6000);
-})();
-</script>
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="track.js"></script>
 <script src="fx.js"></script>
+<script src="register.js"></script>
 <script>apply(lang);</script>
 </body>
 </html>

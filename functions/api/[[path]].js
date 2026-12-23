@@ -1,6 +1,6 @@
 // Mini Foot Senior — member accounts API (Cloudflare Pages Functions + D1)
 // Routes: POST /api/login, POST /api/logout, GET /api/me, POST /api/admin-create (admin key required; no public sign-up),
-//         POST /api/capi (Meta Conversions API: server copy of the browser pixel's sign-up events)
+//         POST /api/register (public sign-up form -> D1 + Meta Conversions API), POST /api/admin-registrations (admin key)
 const COOKIE = "mfs_session";
 const SESSION_DAYS = 30;
 const PBKDF2_ITER = 100000; // Workers limit
@@ -73,46 +73,15 @@ const clearFails = (env, key) => env.DB.prepare("DELETE FROM attempts WHERE k = 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 // ---------- Meta Conversions API ----------
-// The browser pixel sends Lead + CompleteRegistration on merci.html with an eventID;
-// the page then posts the same names and ids here, and we forward them from the server.
-// Meta deduplicates the two copies by event_name + event_id.
+// /api/register sends Lead + CompleteRegistration to Meta from the server, with the same
+// event_id that merci.html then gives the browser pixel, so Meta keeps one copy of each.
 // Token: Cloudflare Pages secret META_CAPI_TOKEN (never sent to the browser).
 const META_DATASET_DEFAULT = "1159056349928933"; // same id as the pixel in the page <head>
-const CAPI_EVENTS = { Lead: "lead-", CompleteRegistration: "reg-" };
-const CAPI_ID_RE = /^[a-z]{3,4}-[a-z0-9]{6,24}$/;
-const CAPI_CONTENT = { Lead: { content_name: "Inscription Mini Foot Senior", content_category: "Inscription" },
-                       CompleteRegistration: { content_name: "Inscription Mini Foot Senior", status: true } };
+const sha256 = (v) => sha256Hex(String(v).trim().toLowerCase());
 
-async function sendCapi(request, env) {
-  // only this site's own pages may post here
-  const origin = request.headers.get("Origin");
-  if (!origin || new URL(origin).host !== new URL(request.url).host) return json({ ok: false, error: "forbidden" }, 403);
-  if (!env.META_CAPI_TOKEN) return json({ ok: false, error: "server_config" }, 500);
-  const body = await readBody(request);
-  if (!body || !Array.isArray(body.events)) return json({ ok: false, error: "bad_request" }, 400);
-
-  const pageUrl = (typeof body.url === "string" && body.url.length < 2000) ? body.url : "";
-  let sourceUrl = new URL(request.url).origin + "/merci.html";
-  try { const u = new URL(pageUrl); if (u.host === new URL(request.url).host) sourceUrl = u.href; } catch {}
-  const clean = (v, re) => (typeof v === "string" && v.length < 300 && re.test(v)) ? v : undefined;
-  const user_data = {
-    client_ip_address: request.headers.get("CF-Connecting-IP") || undefined,
-    client_user_agent: request.headers.get("User-Agent") || undefined,
-    fbp: clean(body.fbp, /^fb\.\d\.\d+\.\d+$/),
-    fbc: clean(body.fbc, /^fb\.\d\.\d+\.[\w-]+$/),
-  };
-  const t = now();
-  const data = [];
-  for (const e of body.events.slice(0, 4)) {
-    const name = e && e.event_name, id = e && e.event_id;
-    if (!CAPI_EVENTS[name] || typeof id !== "string" || !CAPI_ID_RE.test(id) || !id.startsWith(CAPI_EVENTS[name])) continue;
-    if (data.some((d) => d.event_name === name)) continue;
-    data.push({ event_name: name, event_time: t, event_id: id, action_source: "website",
-                event_source_url: sourceUrl, user_data, custom_data: CAPI_CONTENT[name] });
-  }
-  if (!data.length) return json({ ok: false, error: "bad_request" }, 400);
-
-  const payload = { data, access_token: env.META_CAPI_TOKEN };
+async function sendMeta(env, events) {
+  if (!env.META_CAPI_TOKEN) { console.log("capi_skipped", "no token"); return; }
+  const payload = { data: events, access_token: env.META_CAPI_TOKEN };
   if (env.META_TEST_EVENT_CODE) payload.test_event_code = env.META_TEST_EVENT_CODE;
   const dataset = env.META_DATASET_ID || META_DATASET_DEFAULT;
   const version = env.META_API_VERSION || "v23.0";
@@ -120,22 +89,107 @@ async function sendCapi(request, env) {
     const r = await fetch(`https://graph.facebook.com/${version}/${dataset}/events`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const err = j && j.error ? { code: j.error.code, type: j.error.type, message: String(j.error.message || "").slice(0, 300) } : { status: r.status };
-      console.log("capi_error", JSON.stringify(err));
-      return json({ ok: false, error: "meta", meta: err }, 502);
-    }
-    return json({ ok: true, events_received: j.events_received });
-  } catch (e) {
-    console.log("capi_fetch_failed", String(e && e.message || e).slice(0, 200));
-    return json({ ok: false, error: "meta_unreachable" }, 502);
-  }
+    if (!r.ok) console.log("capi_error", JSON.stringify(j && j.error ? { code: j.error.code, type: j.error.type, message: String(j.error.message || "").slice(0, 300) } : { status: r.status }));
+    else console.log("capi_ok", j.events_received);
+  } catch (e) { console.log("capi_fetch_failed", String(e && e.message || e).slice(0, 200)); }
 }
 
-export async function onRequest({ request, env, params }) {
-  if ((params.path || []).join("/") === "capi") {
+// ---------- registrations (form on inscription.html, stored in D1) ----------
+const AGES = { "30-34": "30 – 34 ans", "35-44": "35 – 44 ans", "45-54": "45 – 54 ans", "55-65": "55 – 65 ans" };
+const OFFERS = { "290-1m": "290 MAD / mois", "790-3m": "790 MAD / 3 mois" };
+const REG_MAX = 6, REG_WINDOW = 60 * 60; // 6 sign-ups per hour per IP
+
+function normPhone(raw) {
+  let d = String(raw || "").replace(/[^\d+]/g, "");
+  if (d.startsWith("+")) d = d.slice(1); else if (d.startsWith("00")) d = d.slice(2);
+  if (/^0[5-7]\d{8}$/.test(d)) return "212" + d.slice(1);        // 06 12 34 56 78
+  if (/^[5-7]\d{8}$/.test(d)) return "212" + d;                  // 612345678
+  if (/^212[5-7]\d{8}$/.test(d)) return d;                       // 212 6 12 34 56 78
+  if (/^[1-9]\d{7,14}$/.test(d) && !d.startsWith("212")) return d; // other countries, international format
+  return null;
+}
+
+async function register(request, env, ctx) {
+  const origin = request.headers.get("Origin");
+  if (!origin || new URL(origin).host !== new URL(request.url).host) return json({ ok: false, error: "forbidden" }, 403);
+  const body = await readBody(request);
+  if (!body) return json({ ok: false, error: "invalid" }, 400);
+  if (body.website) return json({ ok: true }); // honeypot: bots fill the hidden field
+  const ip = request.headers.get("CF-Connecting-IP") || "?";
+  const rKey = "reg:" + ip;
+  const row = await env.DB.prepare("SELECT n, ts FROM attempts WHERE k = ?").bind(rKey).first();
+  if (row && now() - row.ts < REG_WINDOW && row.n >= REG_MAX) return json({ ok: false, error: "too_many" }, 429);
+
+  const name = String(body.name || "").trim().replace(/\s+/g, " ");
+  const age = String(body.age || ""), offer = String(body.offer || "");
+  const phone = normPhone(body.phone);
+  const bad = [];
+  if (name.length < 3 || name.length > 80 || !/\p{L}/u.test(name)) bad.push("name");
+  if (!AGES[age]) bad.push("age");
+  if (!phone) bad.push("phone");
+  if (!OFFERS[offer]) bad.push("offer");
+  if (bad.length) return json({ ok: false, error: "invalid", fields: bad }, 400);
+  const eid = /^[a-z0-9]{6,24}$/.test(String(body.event_id || "")) ? String(body.event_id) : hex(crypto.getRandomValues(new Uint8Array(8)));
+  const lang = body.lang === "fr" ? "fr" : "ar";
+  let src = "";
+  try { const u = new URL(String(body.url || "")); if (u.host === new URL(request.url).host) src = u.search.slice(0, 300); } catch {}
+
+  const t = now();
+  await env.DB.prepare("INSERT INTO registrations (created_at, name, age_range, phone, offer, lang, source, event_id, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')")
+    .bind(t, name, age, "+" + phone, offer, lang, src, eid).run();
+  await env.DB.prepare(
+    "INSERT INTO attempts (k, n, ts) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN ? - ts >= ? THEN 1 ELSE n + 1 END, ts = CASE WHEN ? - ts >= ? THEN ? ELSE ts END"
+  ).bind(rKey, t, t, REG_WINDOW, t, REG_WINDOW, t).run();
+
+  // server copy for Meta (hashed name + phone, as Meta asks)
+  const parts = name.split(" ");
+  const clean = (v, re) => (typeof v === "string" && v.length < 300 && re.test(v)) ? v : undefined;
+  let sourceUrl = new URL(request.url).origin + "/inscription.html";
+  try { const u = new URL(String(body.url || "")); if (u.host === new URL(request.url).host) sourceUrl = u.href; } catch {}
+  const user_data = {
+    ph: [await sha256(phone)], fn: [await sha256(parts[0])], country: [await sha256("ma")],
+    client_ip_address: ip !== "?" ? ip : undefined,
+    client_user_agent: request.headers.get("User-Agent") || undefined,
+    fbp: clean(body.fbp, /^fb\.\d\.\d+\.\d+$/),
+    fbc: clean(body.fbc, /^fb\.\d\.\d+\.[\w-]+$/),
+  };
+  if (parts.length > 1) user_data.ln = [await sha256(parts.slice(1).join(" "))];
+  const base = { event_time: t, action_source: "website", event_source_url: sourceUrl, user_data };
+  const value = offer === "790-3m" ? 790 : 290;
+  const job = sendMeta(env, [
+    { ...base, event_name: "Lead", event_id: "lead-" + eid, custom_data: { content_name: "Inscription Mini Foot Senior", content_category: "Inscription", value, currency: "MAD" } },
+    { ...base, event_name: "CompleteRegistration", event_id: "reg-" + eid, custom_data: { content_name: "Inscription Mini Foot Senior", status: true, value, currency: "MAD" } },
+  ]);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+  return json({ ok: true });
+}
+
+async function adminOk(request, env) {
+  const ip = request.headers.get("CF-Connecting-IP") || "?";
+  const aKey = "adm:" + ip;
+  if (await tooManyFails(env, aKey)) return "too_many";
+  const adminKey = env.ADMIN_KEY || "";
+  const given = request.headers.get("X-Admin-Key") || "";
+  if (adminKey.length < 12 || !safeEqual(await sha256Hex(given), await sha256Hex(adminKey))) { await addFail(env, aKey); return "forbidden"; }
+  return "ok";
+}
+
+export async function onRequest(context) {
+  const { request, env, params } = context;
+  const r0 = (params.path || []).join("/");
+  if (r0 === "register") {
     if (request.method !== "POST") return json({ ok: false, error: "not_found" }, 404);
-    return sendCapi(request, env);
+    if (!env.DB) return json({ ok: false, error: "server_config" }, 500);
+    return register(request, env, context);
+  }
+  if (r0 === "admin-registrations") {
+    if (request.method !== "POST") return json({ ok: false, error: "not_found" }, 404);
+    if (!env.DB) return json({ ok: false, error: "server_config" }, 500);
+    if (!sameOrigin(request)) return json({ ok: false, error: "forbidden" }, 403);
+    const a = await adminOk(request, env);
+    if (a !== "ok") return json({ ok: false, error: a }, a === "too_many" ? 429 : 403);
+    const rows = await env.DB.prepare("SELECT id, created_at, name, age_range, phone, offer, lang, source, status FROM registrations ORDER BY id DESC LIMIT 1000").all();
+    return json({ ok: true, ages: AGES, offers: OFFERS, rows: rows.results || [] });
   }
   if (!env.DB) return json({ ok: false, error: "server_config" }, 500);
   const route = (params.path || []).join("/");
