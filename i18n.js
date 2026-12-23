@@ -3,7 +3,7 @@ var T = {
 fr:{
 brand:"Mini Foot Senior Marrakech",
 nav_pack:"Le pack", nav_offer:"Offre", nav_how:"Comment ça marche", nav_faq:"FAQ", nav_contact:"Contact",
-cta_join:"S'inscrire", cta_book:"Réserver ma place", cta_offer:"Voir l'offre",
+cta_join:"S'inscrire", cta_book:"Je rejoins l'équipe", cta_offer:"Voir l'offre",
 kicker:"Club exclusif · Places limitées",
 h1a:"Pour la première fois au Maroc", h1b:"Le foot 100\u00a0% senior.",
 lead:"Un club réservé aux 30–65 ans : coach professionnel, championnat organisé et reportage vidéo. Entre adultes, rien que pour vous.",
@@ -67,7 +67,7 @@ k_hint:"Touche le ballon !", k_count:"Jongles", k_win:"Bravo ! Réserve ta place
 ar:{
 brand:"ميني فوت سينيور مراكش",
 nav_pack:"الباقة", nav_offer:"العرض", nav_how:"كيف تنضم", nav_faq:"أسئلة شائعة", nav_contact:"اتصل بنا",
-cta_join:"سجل الآن", cta_book:"احجز مكانك", cta_offer:"شاهد العرض",
+cta_join:"سجل الآن", cta_book:"انضم إلى الفريق الآن", cta_offer:"شاهد العرض",
 kicker:"نادٍ حصري · الأماكن محدودة",
 h1a:"لأول مرة في المغرب", h1b:"كرة قدم حصرية للكبار.",
 lead:"نادٍ حصري لمن بين 30 و65 عاما: مدرب محترف، بطولة منظمة وريبورطاج فيديو. بين الكبار فقط، ومن أجلك أنت.",
