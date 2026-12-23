@@ -100,12 +100,11 @@ const OFFERS = { "290-1m": "290 MAD / mois", "790-3m": "790 MAD / 3 mois" };
 const REG_MAX = 6, REG_WINDOW = 60 * 60; // 6 sign-ups per hour per IP
 
 function normPhone(raw) {
-  let d = String(raw || "").replace(/[^\d+]/g, "");
+  // Moroccan mobile only: 10 digits 05/06/07..., or +212 / 00212 / 212 followed by 9 digits
+  let d = String(raw || "").replace(/[\s.\-()]/g, "");
   if (d.startsWith("+")) d = d.slice(1); else if (d.startsWith("00")) d = d.slice(2);
-  if (/^0[5-7]\d{8}$/.test(d)) return "212" + d.slice(1);        // 06 12 34 56 78
-  if (/^[5-7]\d{8}$/.test(d)) return "212" + d;                  // 612345678
-  if (/^212[5-7]\d{8}$/.test(d)) return d;                       // 212 6 12 34 56 78
-  if (/^[1-9]\d{7,14}$/.test(d) && !d.startsWith("212")) return d; // other countries, international format
+  if (/^0[5-7]\d{8}$/.test(d)) return "212" + d.slice(1);
+  if (/^212[5-7]\d{8}$/.test(d)) return d;
   return null;
 }
 

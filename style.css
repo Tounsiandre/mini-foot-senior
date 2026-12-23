@@ -426,6 +426,8 @@ html[dir="rtl"] .authcard{box-shadow:-12px 12px 0 var(--k)}
 .af select{padding:15px 16px;border-radius:14px;font:600 1rem var(--body);width:100%;border:2.5px solid var(--k);background:#fff;color:var(--k)}
 .af select:focus{outline:0;box-shadow:0 0 0 4px var(--y)}
 .af [aria-invalid="true"]{border-color:#B42318;box-shadow:0 0 0 4px #FFE1E1}
+.af .rf-err{color:#B42318;font-weight:800}
+.af .rf-err[hidden]{display:none}
 .rf-offers{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
 .rf-offers legend{font-weight:800;font-size:.95rem;margin-bottom:7px;padding:0}
 .af .rf-opt{display:flex;align-items:center;gap:12px;padding:14px 16px;border:2.5px solid var(--k);border-radius:14px;cursor:pointer;font-weight:800;transition:background .2s}

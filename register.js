@@ -6,10 +6,19 @@
   var show = function(k){ msg.hidden = !k; msg.textContent = k ? t(k) : ""; };
   var started = false;
   f.addEventListener("focusin", function(){ if (!started && window.mfOnce && mfOnce("mfsm-reg-start")) { started = true; if (window.mfCustom) mfCustom("RegistrationStart", {}); } });
+  // Moroccan mobile only: 10 digits 05/06/07..., or +212 / 00212 followed by 9 digits (spaces and dashes ignored)
   var phoneOk = function(v){
-    var d = String(v || "").replace(/[^\d+]/g, ""); if (d.charAt(0) === "+") d = d.slice(1); else if (d.slice(0,2) === "00") d = d.slice(2);
-    return /^0[5-7]\d{8}$/.test(d) || /^[5-7]\d{8}$/.test(d) || /^212[5-7]\d{8}$/.test(d) || (/^[1-9]\d{7,14}$/.test(d) && d.slice(0,3) !== "212");
+    var d = String(v || "").replace(/[\s.\-()]/g, ""); if (d.charAt(0) === "+") d = d.slice(1); else if (d.slice(0,2) === "00") d = d.slice(2);
+    return /^0[5-7]\d{8}$/.test(d) || /^212[5-7]\d{8}$/.test(d);
   };
+  var ph = f.elements.phone, phErr = document.getElementById("rfPhErr");
+  var phCheck = function(force){
+    var v = ph.value.trim(), ok = phoneOk(v);
+    if (ok || (!v && !force)) { ph.removeAttribute("aria-invalid"); phErr.hidden = true; phErr.textContent = ""; return ok; }
+    ph.setAttribute("aria-invalid", "true"); phErr.textContent = t("rf_e_phone"); phErr.hidden = false; return false;
+  };
+  ph.addEventListener("blur", function(){ phCheck(false); });
+  ph.addEventListener("input", function(){ if (ph.getAttribute("aria-invalid")) phCheck(false); });
   f.addEventListener("submit", function(e){
     e.preventDefault(); show("");
     var d = new FormData(f), name = String(d.get("name") || "").trim();
@@ -17,7 +26,7 @@
     var bad = function(n, k){ var el = f.elements[n]; if (el && el.setAttribute) { el.setAttribute("aria-invalid", "true"); el.focus(); } show(k); };
     if (name.length < 3) return bad("name", "rf_e_name");
     if (!d.get("age")) return bad("age", "rf_e_age");
-    if (!phoneOk(d.get("phone"))) return bad("phone", "rf_e_phone");
+    if (!phCheck(true)) { ph.focus(); return; }
     if (!d.get("offer")) return show("rf_e_offer");
     var id = window.mfRid ? mfRid() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
     var fbc = (window.mfCookie && mfCookie("_fbc")) || "", q = new URLSearchParams(location.search).get("fbclid");
