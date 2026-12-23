@@ -37,7 +37,7 @@ l0:"Choisir", l1:"Débutant", l2:"Intermédiaire", l3:"Confirmé",
 f_submit:"Envoyer ma demande", f_note:"Votre demande est préparée ici ; envoyez-la ensuite par le moyen de contact du club.",
 r_title:"Votre demande est prête :", r_copy:"Copier le message", r_wa:"Envoyer sur WhatsApp", r_copied:"Copié !",
 e_fields:"Merci d'indiquer votre nom, votre téléphone et votre âge.", e_age:"Le club est réservé aux 30–65 ans. Vous pouvez tout de même envoyer votre demande.",
-i_city:"Ville", i_city_v:"Marrakech, Maroc", i_soon:"Numéro communiqué très bientôt.", i_fb:"Suivez la page Mini Foot Senior Marrakech.",
+fl_wa:"Nous écrire sur WhatsApp", fl_fb:"Notre page Facebook (nouvel onglet)", i_city:"Ville", i_city_v:"Marrakech, Maroc", i_soon:"Numéro communiqué très bientôt.", i_fb:"Suivez la page Mini Foot Senior Marrakech.",
 i_pay:"Tarif", i_pay_v:"290 MAD par mois, tout compris.",
 foot:"© Mini Foot Senior Marrakech",
 doc:"Mini Foot Senior Marrakech",
@@ -101,7 +101,7 @@ l0:"اختر", l1:"مبتدئ", l2:"متوسط", l3:"متمرس",
 f_submit:"أرسل طلبي", f_note:"يتم تجهيز طلبك هنا، ثم أرسله عبر وسيلة الاتصال الخاصة بالنادي.",
 r_title:"طلبك جاهز:", r_copy:"انسخ الرسالة", r_wa:"أرسل عبر واتساب", r_copied:"تم النسخ!",
 e_fields:"المرجو إدخال الاسم والهاتف والسن.", e_age:"النادي مخصص لمن بين 30 و65 عاما. يمكنك مع ذلك إرسال طلبك.",
-i_city:"المدينة", i_city_v:"مراكش، المغرب", i_soon:"سيتم الإعلان عن الرقم قريبا.", i_fb:"تابع صفحة ميني فوت سينيور مراكش.",
+fl_wa:"راسلنا على واتساب", fl_fb:"صفحتنا على فيسبوك (نافذة جديدة)", i_city:"المدينة", i_city_v:"مراكش، المغرب", i_soon:"سيتم الإعلان عن الرقم قريبا.", i_fb:"تابع صفحة ميني فوت سينيور مراكش.",
 i_pay:"الثمن", i_pay_v:"290 درهما في الشهر، كل شيء مشمول.",
 foot:"© ميني فوت سينيور مراكش",
 doc:"ميني فوت سينيور مراكش",
@@ -132,6 +132,48 @@ k_hint:"المس الكرة!", k_count:"لمسات", k_win:"أحسنت! احجز
 
 var lang = "ar";
 try { var saved = localStorage.getItem("mfsm-lang"); if (saved === "ar" || saved === "fr") lang = saved; } catch(e){}
+
+// floating contact buttons (WhatsApp + Facebook), on every page that loads i18n.js
+(function(){
+  if (!window.CONFIG || (!CONFIG.whatsapp && !CONFIG.facebookUrl) || document.getElementById("fdock")) return;
+  var box = document.createElement("div"); box.id = "fdock"; box.className = "fdock";
+  if (CONFIG.whatsapp) {
+    var w = document.createElement("a"); w.className = "fd-wa"; w.href = "https://wa.me/" + CONFIG.whatsapp;
+    w.target = "_blank"; w.rel = "noopener"; w.setAttribute("data-contact", "whatsapp"); w.setAttribute("data-i18n-aria", "fl_wa");
+    w.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.2c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.1c-2 0-3.9-.6-5.5-1.6l-.4-.2-4.1 1.3 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.3 9.8 10.1 5.1 16 5.1s10.7 4.8 10.7 10.5S21.9 26.1 16 26.1zm5.9-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1c-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2s0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.8 1.2 3.2 1.4 3.4 2.4 3.6 5.7 5c.8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5s.3-1.4.2-1.5-.3-.2-.6-.3z"/></svg>';
+    box.appendChild(w);
+  }
+  if (CONFIG.facebookUrl) {
+    var f = document.createElement("a"); f.className = "fd-fb"; f.href = CONFIG.facebookUrl;
+    f.target = "_blank"; f.rel = "noopener"; f.setAttribute("data-contact", "facebook"); f.setAttribute("data-i18n-aria", "fl_fb");
+    f.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M18.4 29V17.5h3.9l.6-4.5h-4.5v-2.9c0-1.3.4-2.2 2.2-2.2H23V3.9c-.4-.1-1.8-.2-3.5-.2-3.4 0-5.8 2.1-5.8 5.9V13H9.8v4.5h3.9V29z"/></svg>';
+    box.appendChild(f);
+  }
+  document.body.appendChild(box);
+
+  // on a computer, the buttons glide up and down the side of the screen with the mouse
+  var mm = window.matchMedia;
+  var follow = !!(mm && mm("(hover:hover) and (pointer:fine) and (min-width:901px)").matches && !mm("(prefers-reduced-motion: reduce)").matches);
+  if (!follow) return;
+  document.documentElement.classList.add("fd-follow");
+  var y = innerHeight / 2, ty = y, raf = 0, M = 24;
+  var clamp = function(v){ var h = box.offsetHeight / 2; return Math.max(M + h, Math.min(innerHeight - M - h, v)); };
+  var tick = function(){
+    y += (ty - y) * 0.12;
+    if (Math.abs(ty - y) < 0.3) { y = ty; raf = 0; } else raf = requestAnimationFrame(tick);
+    box.style.transform = "translateY(" + (y - box.offsetHeight / 2).toFixed(1) + "px)";
+  };
+  var kick = function(){ if (!raf) raf = requestAnimationFrame(tick); };
+  window.addEventListener("mousemove", function(e){
+    // freeze when the mouse comes close, so the buttons can be clicked
+    var r = box.getBoundingClientRect();
+    if (e.clientX > r.left - 90 && e.clientX < r.right + 90) { box.classList.add("near"); return; }
+    box.classList.remove("near");
+    ty = clamp(e.clientY); kick();
+  }, {passive:true});
+  window.addEventListener("resize", function(){ ty = clamp(ty); kick(); });
+  ty = clamp(ty); y = ty; tick();
+})();
 
 function apply(l){
   lang = l;

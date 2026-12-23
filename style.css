@@ -536,6 +536,21 @@ html[lang="ar"] .ctile .cn{text-transform:none;font-size:1.4rem}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+/* ---------- boutons flottants WhatsApp / Facebook ---------- */
+.fdock{position:fixed;z-index:95;inset-inline-end:18px;bottom:18px;display:flex;flex-direction:column;gap:12px}
+.fdock a{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:var(--y);border:3px solid var(--y);box-shadow:0 10px 24px rgba(0,0,0,.35);transition:transform .3s var(--ease),background .3s,color .3s}
+.fdock a svg{width:28px;height:28px}
+.fdock a:hover,.fdock a:focus-visible{background:var(--y);color:var(--k);border-color:var(--k);transform:scale(1.12) rotate(-6deg)}
+.fdock a:focus-visible{outline:3px solid var(--k);outline-offset:3px}
+.fd-follow .fdock{top:0;bottom:auto;will-change:transform}
+.fd-follow .fdock::before{content:"";position:absolute;inset:-14px;border-radius:40px;background:rgba(255,201,7,.0);transition:background .3s}
+.fd-follow .fdock.near::before{background:rgba(255,201,7,.18)}
+.fd-follow .fdock a{animation:fdin .6s var(--ease) backwards}
+.fd-follow .fdock a + a{animation-delay:.12s}
+@keyframes fdin{from{opacity:0;transform:translateX(40px) scale(.6)}}
+@media (max-width:760px){.fdock{bottom:86px;inset-inline-end:14px}.fdock a{width:50px;height:50px}.fdock a svg{width:26px;height:26px}}
+@media print{.fdock{display:none}}
+
 /* ---------- version légère (téléphones, tablettes) ---------- */
 .lite #gl,.lite .edge,.lite .scroll-hint{display:none}
 .lite .hero{background:var(--y)}
