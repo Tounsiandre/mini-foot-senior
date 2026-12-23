@@ -1,5 +1,6 @@
 // Mini Foot Senior — member accounts API (Cloudflare Pages Functions + D1)
-// Routes: POST /api/login, POST /api/logout, GET /api/me, POST /api/admin-create (admin key required; no public sign-up)
+// Routes: POST /api/login, POST /api/logout, GET /api/me, POST /api/admin-create (admin key required; no public sign-up),
+//         POST /api/capi (Meta Conversions API: server copy of the browser pixel's sign-up events)
 const COOKIE = "mfs_session";
 const SESSION_DAYS = 30;
 const PBKDF2_ITER = 100000; // Workers limit
@@ -71,7 +72,71 @@ const clearFails = (env, key) => env.DB.prepare("DELETE FROM attempts WHERE k = 
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
+// ---------- Meta Conversions API ----------
+// The browser pixel sends Lead + CompleteRegistration on merci.html with an eventID;
+// the page then posts the same names and ids here, and we forward them from the server.
+// Meta deduplicates the two copies by event_name + event_id.
+// Token: Cloudflare Pages secret META_CAPI_TOKEN (never sent to the browser).
+const META_DATASET_DEFAULT = "1159056349928933"; // same id as the pixel in the page <head>
+const CAPI_EVENTS = { Lead: "lead-", CompleteRegistration: "reg-" };
+const CAPI_ID_RE = /^[a-z]{3,4}-[a-z0-9]{6,24}$/;
+const CAPI_CONTENT = { Lead: { content_name: "Inscription Mini Foot Senior", content_category: "Inscription" },
+                       CompleteRegistration: { content_name: "Inscription Mini Foot Senior", status: true } };
+
+async function sendCapi(request, env) {
+  // only this site's own pages may post here
+  const origin = request.headers.get("Origin");
+  if (!origin || new URL(origin).host !== new URL(request.url).host) return json({ ok: false, error: "forbidden" }, 403);
+  if (!env.META_CAPI_TOKEN) return json({ ok: false, error: "server_config" }, 500);
+  const body = await readBody(request);
+  if (!body || !Array.isArray(body.events)) return json({ ok: false, error: "bad_request" }, 400);
+
+  const pageUrl = (typeof body.url === "string" && body.url.length < 2000) ? body.url : "";
+  let sourceUrl = new URL(request.url).origin + "/merci.html";
+  try { const u = new URL(pageUrl); if (u.host === new URL(request.url).host) sourceUrl = u.href; } catch {}
+  const clean = (v, re) => (typeof v === "string" && v.length < 300 && re.test(v)) ? v : undefined;
+  const user_data = {
+    client_ip_address: request.headers.get("CF-Connecting-IP") || undefined,
+    client_user_agent: request.headers.get("User-Agent") || undefined,
+    fbp: clean(body.fbp, /^fb\.\d\.\d+\.\d+$/),
+    fbc: clean(body.fbc, /^fb\.\d\.\d+\.[\w-]+$/),
+  };
+  const t = now();
+  const data = [];
+  for (const e of body.events.slice(0, 4)) {
+    const name = e && e.event_name, id = e && e.event_id;
+    if (!CAPI_EVENTS[name] || typeof id !== "string" || !CAPI_ID_RE.test(id) || !id.startsWith(CAPI_EVENTS[name])) continue;
+    if (data.some((d) => d.event_name === name)) continue;
+    data.push({ event_name: name, event_time: t, event_id: id, action_source: "website",
+                event_source_url: sourceUrl, user_data, custom_data: CAPI_CONTENT[name] });
+  }
+  if (!data.length) return json({ ok: false, error: "bad_request" }, 400);
+
+  const payload = { data, access_token: env.META_CAPI_TOKEN };
+  if (env.META_TEST_EVENT_CODE) payload.test_event_code = env.META_TEST_EVENT_CODE;
+  const dataset = env.META_DATASET_ID || META_DATASET_DEFAULT;
+  const version = env.META_API_VERSION || "v23.0";
+  try {
+    const r = await fetch(`https://graph.facebook.com/${version}/${dataset}/events`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const err = j && j.error ? { code: j.error.code, type: j.error.type, message: String(j.error.message || "").slice(0, 300) } : { status: r.status };
+      console.log("capi_error", JSON.stringify(err));
+      return json({ ok: false, error: "meta", meta: err }, 502);
+    }
+    return json({ ok: true, events_received: j.events_received });
+  } catch (e) {
+    console.log("capi_fetch_failed", String(e && e.message || e).slice(0, 200));
+    return json({ ok: false, error: "meta_unreachable" }, 502);
+  }
+}
+
 export async function onRequest({ request, env, params }) {
+  if ((params.path || []).join("/") === "capi") {
+    if (request.method !== "POST") return json({ ok: false, error: "not_found" }, 404);
+    return sendCapi(request, env);
+  }
   if (!env.DB) return json({ ok: false, error: "server_config" }, 500);
   const route = (params.path || []).join("/");
   const method = request.method;

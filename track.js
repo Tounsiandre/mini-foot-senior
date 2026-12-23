@@ -3,6 +3,16 @@ var MF_PIXEL_ID = "1159056349928933";
 function mfStd(name, params, opts){ try { if (window.fbq) { if (opts) fbq("track", name, params || {}, opts); else fbq("track", name, params || {}); } } catch(e){} }
 function mfCustom(name, params){ try { if (window.fbq) fbq("trackCustom", name, params || {}); } catch(e){} }
 function mfOnce(key){ try { if (sessionStorage.getItem(key)) return false; sessionStorage.setItem(key, "1"); } catch(e){} return true; }
+// server copy of an event (Meta Conversions API), same event_id as the pixel so Meta keeps only one
+function mfCookie(n){ var m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : ""; }
+function mfCapi(events){
+  try {
+    var fbc = mfCookie("_fbc"), q = new URLSearchParams(location.search).get("fbclid");
+    if (!fbc && q) fbc = "fb.1." + Date.now() + "." + q;
+    var body = JSON.stringify({events: events, fbp: mfCookie("_fbp"), fbc: fbc, url: location.href.split("#")[0]});
+    fetch("/api/capi", {method:"POST", headers:{"Content-Type":"application/json"}, body: body, keepalive: true, credentials: "same-origin"}).catch(function(){});
+  } catch(e){}
+}
 function mfRid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
 (function(){
@@ -64,6 +74,7 @@ function mfRid(){ return Date.now().toString(36) + Math.random().toString(36).sl
       var id = mfRid();
       mfStd("Lead", {content_name:"Inscription Mini Foot Senior", content_category:"Inscription"}, {eventID:"lead-" + id});
       mfStd("CompleteRegistration", {content_name:"Inscription Mini Foot Senior", status:true}, {eventID:"reg-" + id});
+      mfCapi([{event_name:"Lead", event_id:"lead-" + id}, {event_name:"CompleteRegistration", event_id:"reg-" + id}]);
     }
   }
 })();
