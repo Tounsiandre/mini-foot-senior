@@ -537,18 +537,22 @@ html[lang="ar"] .ctile .cn{text-transform:none;font-size:1.4rem}
 }
 
 /* ---------- boutons flottants WhatsApp / Facebook ---------- */
-.fdock{position:fixed;z-index:95;inset-inline-end:18px;bottom:18px;display:flex;flex-direction:column;gap:12px}
-.fdock a{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--k);color:var(--y);border:3px solid var(--y);box-shadow:0 10px 24px rgba(0,0,0,.35);transition:transform .3s var(--ease),background .3s,color .3s}
-.fdock a svg{width:28px;height:28px}
-.fdock a:hover,.fdock a:focus-visible{background:var(--y);color:var(--k);border-color:var(--k);transform:scale(1.12) rotate(-6deg)}
+.fdock{position:fixed;z-index:110;inset-inline-end:18px;bottom:18px;display:flex;flex-direction:column;gap:12px}
+.fdock a{position:relative;z-index:1;cursor:pointer;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;border:3px solid #fff;box-shadow:0 10px 24px rgba(0,0,0,.35);transition:transform .3s var(--ease),background .3s}
+.fdock .fd-wa{background:#25D366}
+.fdock .fd-fb{background:#1877F2}
+.fdock a svg{width:30px;height:30px;pointer-events:none}
+.fdock a:hover,.fdock a:focus-visible{transform:scale(1.12) rotate(-6deg)}
+.fdock .fd-wa:hover,.fdock .fd-wa:focus-visible{background:#1EBE57}
+.fdock .fd-fb:hover,.fdock .fd-fb:focus-visible{background:#0F66DA}
 .fdock a:focus-visible{outline:3px solid var(--k);outline-offset:3px}
 .fd-follow .fdock{top:0;bottom:auto;will-change:transform}
-.fd-follow .fdock::before{content:"";position:absolute;inset:-14px;border-radius:40px;background:rgba(255,201,7,.0);transition:background .3s}
+.fd-follow .fdock::before{content:"";position:absolute;z-index:0;pointer-events:none;inset:-14px;border-radius:40px;background:rgba(255,201,7,.0);transition:background .3s}
 .fd-follow .fdock.near::before{background:rgba(255,201,7,.18)}
 .fd-follow .fdock a{animation:fdin .6s var(--ease) backwards}
 .fd-follow .fdock a + a{animation-delay:.12s}
 @keyframes fdin{from{opacity:0;transform:translateX(40px) scale(.6)}}
-@media (max-width:760px){.fdock{bottom:86px;inset-inline-end:14px}.fdock a{width:50px;height:50px}.fdock a svg{width:26px;height:26px}}
+@media (max-width:760px){.fdock{bottom:86px;inset-inline-end:14px}.fdock a{width:50px;height:50px}.fdock a svg{width:28px;height:28px}}
 @media print{.fdock{display:none}}
 
 /* ---------- version légère (téléphones, tablettes) ---------- */
