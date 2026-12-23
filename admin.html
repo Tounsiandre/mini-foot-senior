@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administration — Mini Foot Senior</title>
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="style.css?v=20261223d">
+<link rel="stylesheet" href="style.css?v=20261223e">
 <link rel="icon" type="image/png" href="favicon.png">
 </head>
 <body class="pg">
@@ -40,7 +40,7 @@
       <div id="regOut" hidden style="padding:0 30px 30px">
         <p style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 14px"><b id="regCount"></b><button class="btn btn-line" type="button" id="csv">Télécharger (CSV)</button></p>
         <div style="overflow-x:auto"><table id="regT" style="width:100%;border-collapse:collapse;font-size:.92rem" dir="ltr">
-          <thead><tr style="text-align:left;border-bottom:3px solid #0B0B0B"><th style="padding:8px">Date</th><th style="padding:8px">Nom</th><th style="padding:8px">Âge</th><th style="padding:8px">WhatsApp</th><th style="padding:8px">Offre</th><th style="padding:8px">Langue</th><th style="padding:8px">Source</th></tr></thead>
+          <thead><tr style="text-align:left;border-bottom:3px solid #0B0B0B"><th style="padding:8px">Date</th><th style="padding:8px">Nom</th><th style="padding:8px">Âge</th><th style="padding:8px">WhatsApp</th><th style="padding:8px">Offre</th><th style="padding:8px">Langue</th><th style="padding:8px">Source</th><th style="padding:8px">Détail</th></tr></thead>
           <tbody></tbody></table></div>
       </div>
     </div>
@@ -84,17 +84,17 @@
     .then(function(r){return r.json().catch(function(){return {};});})
     .then(function(j){
       if(!j.ok){ show(j.error==="forbidden"?"Clé administrateur incorrecte.":j.error==="too_many"?"Trop de tentatives, réessayez plus tard.":"Erreur, réessayez."); return; }
-      rows=j.rows.map(function(r){ return {date:date(r.created_at), name:r.name, age:j.ages[r.age_range]||r.age_range, phone:r.phone, offer:j.offers[r.offer]||r.offer, lang:r.lang==="fr"?"FR":"AR", source:r.source||""}; });
+      rows=j.rows.map(function(r){ return {date:date(r.created_at), name:r.name, age:j.ages[r.age_range]||r.age_range, phone:r.phone, offer:j.offers[r.offer]||r.offer, lang:r.lang==="fr"?"FR":"AR", channel:r.channel||"—", source:r.source||""}; });
       var tb=document.querySelector("#regT tbody"); tb.innerHTML="";
-      rows.forEach(function(r){ var tr=document.createElement("tr"); td(tr,r.date); td(tr,r.name); td(tr,r.age); td(tr,r.phone,"https://wa.me/"+r.phone.replace(/\D/g,"")); td(tr,r.offer); td(tr,r.lang); td(tr,r.source); tb.appendChild(tr); });
+      rows.forEach(function(r){ var tr=document.createElement("tr"); td(tr,r.date); td(tr,r.name); td(tr,r.age); td(tr,r.phone,"https://wa.me/"+r.phone.replace(/\D/g,"")); td(tr,r.offer); td(tr,r.lang); td(tr,r.channel); td(tr,r.source); tb.appendChild(tr); });
       document.getElementById("regCount").textContent=rows.length+" inscription"+(rows.length>1?"s":"");
       out.hidden=false;
     }).catch(function(){show("Connexion impossible.");});
   });
   document.getElementById("csv").onclick=function(){
     var q=function(v){ v=String(v==null?"":v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
-    var lines=[["Date","Nom","Tranche d'âge","WhatsApp","Offre","Langue","Source"].map(q).join(";")];
-    rows.forEach(function(r){ lines.push([r.date,r.name,r.age,r.phone,r.offer,r.lang,r.source].map(q).join(";")); });
+    var lines=[["Date","Nom","Tranche d'âge","WhatsApp","Offre","Langue","Source","Détail source"].map(q).join(";")];
+    rows.forEach(function(r){ lines.push([r.date,r.name,r.age,r.phone,r.offer,r.lang,r.channel,r.source].map(q).join(";")); });
     var b=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}), a=document.createElement("a");
     a.href=URL.createObjectURL(b); a.download="inscriptions-mini-foot-senior.csv"; document.body.appendChild(a); a.click(); a.remove();
   };

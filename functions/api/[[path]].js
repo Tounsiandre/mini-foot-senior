@@ -108,6 +108,38 @@ function normPhone(raw) {
   return null;
 }
 
+// Where a sign-up came from. Uses the first landing link kept by track.js (utm_*, fbclid, gclid)
+// and the referring site; falls back to the sign-up page's own link.
+function sourceOf(body, request) {
+  const host = new URL(request.url).host;
+  const src = body && typeof body.src === "object" && body.src ? body.src : {};
+  let q = typeof src.q === "string" ? src.q.slice(0, 600) : "";
+  let ref = typeof src.ref === "string" ? src.ref.slice(0, 120).toLowerCase() : "";
+  if (!/^[a-z0-9.-]*$/.test(ref)) ref = "";
+  if (!q) { try { const u = new URL(String(body.url || "")); if (u.host === host) q = u.search.slice(1, 600); } catch {} }
+  const p = new URLSearchParams(q);
+  const us = (p.get("utm_source") || "").toLowerCase(), um = (p.get("utm_medium") || "").toLowerCase();
+  const paid = /(paid|cpc|ppc|cpm|ads?$|^ad|sponsor|boost)/.test(um) || !!p.get("utm_id") || /^(meta|fb_ad|facebook_ads|ig_ad|an)$/.test(us);
+  const isIg = /instagram|^ig$/.test(us) || /instagram\.com$/.test(ref);
+  const isFb = /facebook|^fb$|^meta$/.test(us) || /(^|\.)facebook\.com$|(^|\.)fb\.com$|(^|\.)fb\.me$/.test(ref);
+  let channel;
+  if (p.get("gclid") || /google/.test(us) || /(^|\.)google\.[a-z.]+$/.test(ref)) channel = p.get("gclid") || paid ? "Google (pub)" : "Google";
+  else if (p.get("fbclid") || isIg || isFb) {
+    if (paid) channel = "Meta (pub)";
+    else if (isIg) channel = "Instagram";
+    else if (isFb) channel = "Facebook";
+    else channel = "Facebook / Instagram";
+  }
+  else if (/whatsapp/.test(us) || /whatsapp\.com$|wa\.me$/.test(ref)) channel = "WhatsApp";
+  else if (p.get("ttclid") || /tiktok/.test(us) || /tiktok\.com$/.test(ref)) channel = paid || p.get("ttclid") ? "TikTok (pub)" : "TikTok";
+  else if (us) channel = us.slice(0, 30);
+  else if (ref) channel = "Autre site";
+  else channel = "Direct";
+  let dq = q; try { dq = decodeURIComponent(q.replace(/\+/g, " ")); } catch {}
+  const detail = [dq ? dq.replace(/&/g, " · ") : "", ref ? "via " + ref : ""].filter(Boolean).join(" · ").slice(0, 400);
+  return { channel, detail };
+}
+
 async function register(request, env, ctx) {
   const origin = request.headers.get("Origin");
   if (!origin || new URL(origin).host !== new URL(request.url).host) return json({ ok: false, error: "forbidden" }, 403);
@@ -130,12 +162,11 @@ async function register(request, env, ctx) {
   if (bad.length) return json({ ok: false, error: "invalid", fields: bad }, 400);
   const eid = /^[a-z0-9]{6,24}$/.test(String(body.event_id || "")) ? String(body.event_id) : hex(crypto.getRandomValues(new Uint8Array(8)));
   const lang = body.lang === "fr" ? "fr" : "ar";
-  let src = "";
-  try { const u = new URL(String(body.url || "")); if (u.host === new URL(request.url).host) src = u.search.slice(0, 300); } catch {}
+  const { channel, detail } = sourceOf(body, request);
 
   const t = now();
-  await env.DB.prepare("INSERT INTO registrations (created_at, name, age_range, phone, offer, lang, source, event_id, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')")
-    .bind(t, name, age, "+" + phone, offer, lang, src, eid).run();
+  await env.DB.prepare("INSERT INTO registrations (created_at, name, age_range, phone, offer, lang, source, channel, event_id, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')")
+    .bind(t, name, age, "+" + phone, offer, lang, detail, channel, eid).run();
   await env.DB.prepare(
     "INSERT INTO attempts (k, n, ts) VALUES (?, 1, ?) ON CONFLICT(k) DO UPDATE SET n = CASE WHEN ? - ts >= ? THEN 1 ELSE n + 1 END, ts = CASE WHEN ? - ts >= ? THEN ? ELSE ts END"
   ).bind(rKey, t, t, REG_WINDOW, t, REG_WINDOW, t).run();
@@ -187,7 +218,7 @@ export async function onRequest(context) {
     if (!sameOrigin(request)) return json({ ok: false, error: "forbidden" }, 403);
     const a = await adminOk(request, env);
     if (a !== "ok") return json({ ok: false, error: a }, a === "too_many" ? 429 : 403);
-    const rows = await env.DB.prepare("SELECT id, created_at, name, age_range, phone, offer, lang, source, status FROM registrations ORDER BY id DESC LIMIT 1000").all();
+    const rows = await env.DB.prepare("SELECT id, created_at, name, age_range, phone, offer, lang, source, channel, status FROM registrations ORDER BY id DESC LIMIT 1000").all();
     return json({ ok: true, ages: AGES, offers: OFFERS, rows: rows.results || [] });
   }
   if (!env.DB) return json({ ok: false, error: "server_config" }, 500);

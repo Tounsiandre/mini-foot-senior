@@ -34,7 +34,7 @@
     btn.disabled = true; btn.textContent = t("rf_sending");
     fetch("/api/register", {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({name:name, age:d.get("age"), phone:d.get("phone"), offer:d.get("offer"), website:d.get("website"),
-        event_id:id, lang:lang, url:location.href.split("#")[0], fbp:(window.mfCookie && mfCookie("_fbp")) || "", fbc:fbc})})
+        event_id:id, lang:lang, url:location.href.split("#")[0], src:(window.mfSrcGet ? mfSrcGet() : null), fbp:(window.mfCookie && mfCookie("_fbp")) || "", fbc:fbc})})
     .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ j.s = r.status; return j; }); })
     .then(function(j){
       if (j.ok) {

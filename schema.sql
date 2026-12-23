@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   offer TEXT NOT NULL,
   lang TEXT,
   source TEXT,
+  channel TEXT,
   event_id TEXT,
   status TEXT NOT NULL DEFAULT 'new'
 );
